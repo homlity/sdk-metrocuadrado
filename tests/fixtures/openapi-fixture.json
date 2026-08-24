@@ -1,0 +1,52 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Fixture API",
+    "version": "9.9.9"
+  },
+  "paths": {
+    "/things": {
+      "post": {
+        "operationId": "createThing",
+        "parameters": [
+          { "name": "dryRun", "in": "query", "schema": { "type": "boolean" } }
+        ]
+      },
+      "get": {
+        "operationId": "listThings"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ThingPOST": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["code", "kind"],
+          "properties": {
+            "code": { "type": "string" },
+            "kind": { "type": "string", "enum": ["alpha", "beta"] },
+            "size": { "type": "integer" },
+            "active": { "type": "boolean" },
+            "owner": {
+              "type": "object",
+              "required": ["id"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "PlainObject": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string" }
+        }
+      }
+    }
+  }
+}
