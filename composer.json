@@ -1,8 +1,32 @@
 {
-  "name": "metrocuadrado/sdk-php",
-  "description": "SDK PHP para integracion con la API de Metrocuadrado",
+  "name": "homlity/sdk-metrocuadrado",
+  "description": "SDK PHP de Homlity para la API de Metrocuadrado (PTEC Core): autenticacion, catalogos, agentes, sucursales, inmuebles y transacciones. Sin dependencias de runtime.",
   "type": "library",
+  "keywords": [
+    "homlity",
+    "metrocuadrado",
+    "sdk",
+    "api",
+    "inmuebles",
+    "real-estate",
+    "colombia",
+    "proptech",
+    "integracion"
+  ],
+  "homepage": "https://homlity.com/desarrolladores/",
   "license": "MIT",
+  "authors": [
+    {
+      "name": "Homlity",
+      "homepage": "https://homlity.com",
+      "role": "Maintainer"
+    }
+  ],
+  "support": {
+    "docs": "https://github.com/homlity/sdk-metrocuadrado/blob/main/docs/referencia-metodos.md",
+    "issues": "https://github.com/homlity/sdk-metrocuadrado/issues",
+    "source": "https://github.com/homlity/sdk-metrocuadrado"
+  },
   "require": {
     "php": "^8.1",
     "ext-curl": "*",
@@ -23,6 +47,9 @@
   },
   "scripts": {
     "test": "phpunit"
+  },
+  "config": {
+    "sort-packages": true
   },
   "extra": {
     "branch-alias": {

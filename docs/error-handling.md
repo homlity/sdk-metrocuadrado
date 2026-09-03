@@ -1,3 +1,5 @@
+<p align="right"><sub><a href="https://homlity.com">Homlity</a> · <a href="https://homlity.com/desarrolladores/">Portal de desarrolladores</a></sub></p>
+
 # Manejo de errores
 
 Esta parte del SDK ya está implementada: es independiente del dominio.
@@ -18,6 +20,10 @@ RuntimeException
 ```
 
 Cualquier otro status no 2xx (400, 500, 503, ...) produce un `ApiException`.
+
+El endpoint de token es la excepción a la tabla: responde `406` cuando las
+credenciales son inválidas, y `AuthApi` traduce ese `406` a `AuthException`
+(ver [docs/autenticacion.md](autenticacion.md)).
 
 ## Diagnóstico
 
@@ -60,3 +66,7 @@ status y los primeros 500 caracteres del cuerpo de la respuesta;
 
 Los errores de validación previos al envío son `InvalidArgumentException`, no
 `ApiException`: se detectan **antes** de gastar un request contra la API.
+
+---
+
+<p align="center"><sub>Parte del SDK <a href="https://packagist.org/packages/homlity/sdk-metrocuadrado"><code>homlity/sdk-metrocuadrado</code></a>, mantenido por <a href="https://homlity.com">Homlity</a> · <a href="https://homlity.com/desarrolladores/">homlity.com/desarrolladores</a></sub></p>

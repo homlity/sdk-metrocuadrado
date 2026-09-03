@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Metrocuadrado\Sdk\Tests;
 
+use Metrocuadrado\Sdk\Auth\Credentials;
 use Metrocuadrado\Sdk\Config;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -23,6 +24,64 @@ final class ConfigTest extends TestCase
         self::assertSame('https://example.test/api/v1', $config->baseUrl());
         self::assertSame(45, $config->timeoutSeconds());
         self::assertSame(['X-Example-Key' => 'secret-key'], $config->authHeaders());
+    }
+
+    public function testDefaultsToProductionHostsAndTheApiKeyHeader(): void
+    {
+        $config = new Config('secret-key');
+
+        self::assertSame('https://www.metrocuadrado.com', $config->baseUrl());
+        self::assertSame('https://third-party-apis.metrocuadrado.com', $config->authBaseUrl());
+        self::assertSame(
+            'https://third-party-apis.metrocuadrado.com/v1/api/core/oauth2/tokens',
+            $config->tokenUrl()
+        );
+        self::assertSame(['x-api-key' => 'secret-key'], $config->authHeaders());
+    }
+
+    public function testDevelopmentFactoryPairsBothDevelopmentHosts(): void
+    {
+        $credentials = new Credentials('a@b.test', 'p', '900');
+        $config = Config::development('secret-key', $credentials);
+
+        self::assertSame('https://ptec-core-dev.metrocuadrado.com', $config->baseUrl());
+        self::assertSame(
+            'https://ptec-core-dev-third-party-apis.metrocuadrado.com/v1/api/core/oauth2/tokens',
+            $config->tokenUrl()
+        );
+        self::assertSame($credentials, $config->credentials());
+        self::assertTrue($config->hasCredentials());
+    }
+
+    public function testProductionFactoryWithoutCredentials(): void
+    {
+        $config = Config::production('secret-key');
+
+        self::assertFalse($config->hasCredentials());
+        self::assertNull($config->credentials());
+        self::assertSame(Config::BASE_URL_PRODUCTION, $config->baseUrl());
+    }
+
+    public function testAuthBaseUrlCanBeOverridden(): void
+    {
+        $config = new Config('k', 'https://mock.test/api', authBaseUrl: 'https://tokens.mock.test/');
+
+        self::assertSame('https://tokens.mock.test', $config->authBaseUrl());
+        self::assertSame('https://tokens.mock.test/v1/api/core/oauth2/tokens', $config->tokenUrl());
+    }
+
+    public function testACustomBaseUrlFallsBackToTheProductionIssuer(): void
+    {
+        $config = new Config('k', 'https://mock.test/api');
+
+        self::assertSame(Config::AUTH_BASE_URL_PRODUCTION, $config->authBaseUrl());
+    }
+
+    public function testBlankAuthBaseUrlIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new Config('k', 'https://mock.test', authBaseUrl: '   ');
     }
 
     public function testDefaultTimeoutIsThirtySeconds(): void

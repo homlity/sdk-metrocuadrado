@@ -1,3 +1,5 @@
+<p align="right"><sub><a href="https://homlity.com">Homlity</a> · <a href="https://homlity.com/desarrolladores/">Portal de desarrolladores</a></sub></p>
+
 # Solicitud de acceso a la API de integradores
 
 Borrador para el equipo de integraciones de Metrocuadrado (El Tiempo Casa
@@ -48,3 +50,7 @@ Quedamos atentos.
 Conforme llegue cada bloque, se puede ir desbloqueando el SDK por partes: con
 (1)–(3) ya se completan `Config` y los módulos de API; (5)–(6) habilitan la
 validación local; (7) el polling; (8) los webhooks.
+
+---
+
+<p align="center"><sub>Parte del SDK <a href="https://packagist.org/packages/homlity/sdk-metrocuadrado"><code>homlity/sdk-metrocuadrado</code></a>, mantenido por <a href="https://homlity.com">Homlity</a> · <a href="https://homlity.com/desarrolladores/">homlity.com/desarrolladores</a></sub></p>

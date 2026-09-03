@@ -33,6 +33,28 @@ final class BaseApiProbe extends BaseApi
     {
         return $this->normalizeBatchPayload($payload);
     }
+
+    public function unwrap(mixed $payload): mixed
+    {
+        return $this->unwrapData($payload);
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    public function unwrapList(mixed $payload): array
+    {
+        return $this->unwrapDataList($payload);
+    }
+
+    /**
+     * @param array<string, mixed>      $payload
+     * @param list<string|list<string>> $required
+     */
+    public function require(array $payload, array $required, string $context = 'Test'): void
+    {
+        $this->requireFields($payload, $required, $context);
+    }
 }
 
 final class BaseApiTest extends TestCase
@@ -98,5 +120,49 @@ final class BaseApiTest extends TestCase
         self::assertSame([], $api->normalize([]));
         self::assertSame([['a' => 1]], $api->normalize(['a' => 1]));
         self::assertSame([['a' => 1], ['a' => 2]], $api->normalize([['a' => 1], ['a' => 2]]));
+    }
+
+    public function testUnwrapDataStripsTheEnvelope(): void
+    {
+        $api = new BaseApiProbe(new FakeHttpClient());
+
+        self::assertSame([1, 2], $api->unwrap(['data' => [1, 2]]));
+        self::assertSame(['id' => 1], $api->unwrap(['data' => ['id' => 1]]));
+        // Barrios llega sin envoltorio: se devuelve tal cual.
+        self::assertSame([['id' => 1]], $api->unwrap([['id' => 1]]));
+        self::assertNull($api->unwrap(null));
+    }
+
+    public function testUnwrapDataListAlwaysReturnsAList(): void
+    {
+        $api = new BaseApiProbe(new FakeHttpClient());
+
+        self::assertSame([1, 2], $api->unwrapList(['data' => [1, 2]]));
+        self::assertSame([['id' => 1]], $api->unwrapList(['data' => ['id' => 1]]));
+        self::assertSame([], $api->unwrapList('plain-text'));
+        self::assertSame([], $api->unwrapList(['data' => null]));
+    }
+
+    public function testRequireFieldsAcceptsAliasesAndListsEveryMissingField(): void
+    {
+        $api = new BaseApiProbe(new FakeHttpClient());
+
+        $api->require(['a' => 1, 'lastName' => 'x'], ['a', ['lastname', 'lastName']]);
+
+        try {
+            $api->require(['a' => 1, 'b' => null], ['a', 'b', ['c', 'cId']], 'Ctx');
+            self::fail('Expected an InvalidArgumentException.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertSame('Ctx: missing required field(s): b, c|cId.', $exception->getMessage());
+        }
+    }
+
+    public function testRequireFieldsAcceptsFalsyButPresentValues(): void
+    {
+        $api = new BaseApiProbe(new FakeHttpClient());
+
+        $api->require(['a' => 0, 'b' => '', 'c' => false], ['a', 'b', 'c']);
+
+        $this->expectNotToPerformAssertions();
     }
 }

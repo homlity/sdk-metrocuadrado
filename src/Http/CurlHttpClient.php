@@ -27,7 +27,7 @@ final class CurlHttpClient implements HttpClientInterface
         }
 
         $responseHeaders = [];
-        $headers = $this->buildHeaders($options['headers'] ?? [], \array_key_exists('json', $options));
+        $headers = $this->buildHeaders($options['headers'] ?? []);
 
         \curl_setopt_array($ch, [
             \CURLOPT_RETURNTRANSFER => true,
@@ -74,13 +74,14 @@ final class CurlHttpClient implements HttpClientInterface
      * @param array<string, string> $customHeaders
      * @return list<string>
      */
-    private function buildHeaders(array $customHeaders, bool $hasJsonBody): array
+    private function buildHeaders(array $customHeaders): array
     {
-        $headers = ['Accept' => 'application/json'] + $this->config->authHeaders();
-
-        if ($hasJsonBody) {
-            $headers['Content-Type'] = 'application/json';
-        }
+        // La documentación oficial marca `Content-Type: application/json` como
+        // obligatorio en todos los endpoints, también en los GET sin cuerpo.
+        $headers = [
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/json',
+        ] + $this->config->authHeaders();
 
         // Los headers por llamada tienen prioridad sobre los headers base.
         foreach ($customHeaders as $name => $value) {

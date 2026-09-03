@@ -11,8 +11,12 @@ interface HttpClientInterface
      *   query?: array<string, scalar|array<scalar>|null>,
      *   headers?: array<string, string>,
      *   json?: mixed,
-     *   body?: string
+     *   body?: string,
+     *   authenticated?: bool
      * } $options
+     *
+     * `authenticated` sólo lo interpreta `AuthenticatedHttpClient`: con `false`
+     * la petición sale sin el JWT. Las demás implementaciones lo ignoran.
      */
     public function request(string $method, string $path, array $options = []): ApiResponse;
 }

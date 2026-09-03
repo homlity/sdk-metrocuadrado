@@ -1,15 +1,26 @@
-# SDK PHP para Metrocuadrado
+<p align="center">
+  <a href="https://homlity.com"><strong>Homlity</strong></a> · para desarrolladores<br>
+  <a href="https://homlity.com">homlity.com</a> ·
+  <a href="https://homlity.com/desarrolladores/">Portal de desarrolladores</a>
+</p>
 
-SDK PHP para integración con la API de Metrocuadrado.
+<h1 align="center">SDK PHP para Metrocuadrado</h1>
 
-> ## ⚠️ Estado: núcleo listo, módulos de dominio bloqueados
->
-> Metrocuadrado **no publica documentación abierta** de su API de integradores.
-> Siguiendo la regla de no inventar contratos, este repositorio contiene toda la
-> infraestructura que no depende de la especificación —y que no cambiará cuando
-> ésta llegue— pero **ningún path, campo, enum ni header de dominio**.
->
-> Lo que falta y cómo obtenerlo: [docs/api-reference.md](docs/api-reference.md).
+<p align="center">
+  <a href="https://packagist.org/packages/homlity/sdk-metrocuadrado"><img alt="Packagist" src="https://img.shields.io/packagist/v/homlity/sdk-metrocuadrado.svg"></a>
+  <a href="https://packagist.org/packages/homlity/sdk-metrocuadrado"><img alt="PHP" src="https://img.shields.io/packagist/php-v/homlity/sdk-metrocuadrado.svg"></a>
+  <a href="LICENSE"><img alt="Licencia" src="https://img.shields.io/packagist/l/homlity/sdk-metrocuadrado.svg"></a>
+</p>
+
+SDK PHP mantenido por [Homlity](https://homlity.com) para integrarse con la API de
+Metrocuadrado (PTEC Core), escrito sobre la
+[documentación oficial](https://d9vdogf3mtx42.cloudfront.net/docs).
+
+Cubre los **19 endpoints publicados**: autenticación, catálogos, agentes,
+sucursales, inmuebles y transacciones. Cero dependencias de runtime.
+
+> 📚 **Referencia completa de métodos**, uno a uno, con para qué sirve cada uno y
+> un ejemplo ejecutable: [docs/referencia-metodos.md](docs/referencia-metodos.md).
 
 ## Requisitos
 
@@ -20,80 +31,103 @@ SDK PHP para integración con la API de Metrocuadrado.
 ## Instalación
 
 ```bash
-composer require metrocuadrado/sdk-php
+composer require homlity/sdk-metrocuadrado
 ```
-
-## Qué está implementado
-
-| Componente | Estado |
-| --- | --- |
-| `Config` | ✅ credenciales, URL base, timeout |
-| `MetrocuadradoClient` | ✅ fachada con inyección de dependencias |
-| `Http/HttpClientInterface` · `ApiResponse` · `CurlHttpClient` | ✅ |
-| `Api/BaseApi` | ✅ `send()`, `encodePath()`, `normalizeBatchPayload()` |
-| `Exception/*` | ✅ jerarquía completa y mapeo por status |
-| `Schema/SchemaCatalog` | ✅ lectura del OpenAPI versionado |
-| `Schema/PayloadValidator` | ✅ validación básica y estricta |
-| `Api/<Recurso>Api` | ⛔ falta spec |
-| `Data/<Recurso>Snapshot` · `<Recurso>Status` | ⛔ falta spec |
-| Polling asíncrono | ⛔ falta spec |
-| `Webhook/*` | ⛔ falta spec |
 
 ## Uso
 
 ```php
+use Metrocuadrado\Sdk\Auth\Credentials;
 use Metrocuadrado\Sdk\Config;
 use Metrocuadrado\Sdk\MetrocuadradoClient;
 
-$config = new Config(
+$config = Config::production(
     apiKey: getenv('METROCUADRADO_API_KEY'),
-    baseUrl: getenv('METROCUADRADO_BASE_URL'),
-    authHeaderName: getenv('METROCUADRADO_AUTH_HEADER'),
-    timeoutSeconds: 30,
+    credentials: new Credentials(
+        username: getenv('METROCUADRADO_USERNAME'),
+        password: getenv('METROCUADRADO_PASSWORD'),
+        identification: getenv('METROCUADRADO_IDENTIFICATION'),
+    ),
 );
 
 $client = new MetrocuadradoClient($config);
+
+// Catálogos (sólo API key)
+$regions = $client->catalogue()->regions();
+$cities  = $client->catalogue()->cities(regionId: 1);
+$types   = $client->catalogue()->realEstateTypes();
+
+// Inmuebles (API key + JWT, que el SDK obtiene y renueva solo)
+$receipt = $client->realEstate()->publish($property);
+$estado  = $client->transactions()->find($receipt->transactionId());
+
+$client->realEstate()->published();
+$client->realEstate()->unpublish('11222-M4137000', 'https://tu-dominio.com/callback');
+
+// Agentes y sucursales
+$client->agents()->create($agent);
+$client->offices()->all();
 ```
 
-### Nota sobre el esquema de autenticación
+`Config::development(...)` apunta al entorno de desarrollo de Metrocuadrado.
 
-El SDK **no adivina** el nombre del header de autenticación ni la URL base: los
-recibe por constructor. `CurlHttpClient` inyecta en cada request
-`Accept: application/json` más el header devuelto por `Config::authHeaders()`, y
-añade `Content-Type: application/json` sólo cuando hay cuerpo JSON.
+## Qué hay implementado
 
-Cuando llegue la especificación oficial se añadirán a `Config` las constantes
-`BASE_URL_PRODUCTION` / `BASE_URL_QA` / `BASE_URL_MOCK` y los valores por
-defecto correspondientes, **sin romper compatibilidad**: los parámetros
-`$baseUrl` y `$authHeaderName` conservan su posición y sólo ganan un default.
+| Recurso | Métodos |
+| --- | --- |
+| `auth()` · `token()` | emisión, caché y renovación del JWT |
+| `catalogue()` | `regions` · `cities` · `zones` · `sectors` · `neighborhoodsByCity` · `neighborhoodsBySector` · `neighborhood` · `searchNeighborhoods` · `businessTypes` · `realEstateTypes` · `amenities` |
+| `agents()` | `all` · `create` · `update` |
+| `offices()` | `all` |
+| `realEstate()` | `published` · `unpublished` · `listByStatus` · `find` · `publish` · `update` · `unpublish` |
+| `transactions()` | `find` |
 
-### Validación local antes de enviar
+Cada método, con firma, parámetros, excepciones y ejemplo, en
+[docs/referencia-metodos.md](docs/referencia-metodos.md). La tabla endpoint ↔ método
+está en [docs/api-reference.md](docs/api-reference.md).
 
-`PayloadValidator` corta los payloads malformados antes de gastar un request.
-Es genérico y dirigido por el OpenAPI: nada está hardcodeado.
+### Autenticación
+
+La API vive en dos hosts —el emisor de tokens y el de recursos— y **no** usa
+`Authorization: Bearer`: la API key va en `x-api-key` y el JWT en el header
+`token`. El token dura una hora; el SDK lo cachea, lo renueva 60 s antes de
+caducar y, ante un 401, lo renueva y reintenta la petición una vez.
+
+Detalle en [docs/autenticacion.md](docs/autenticacion.md); ejemplo ejecutable en
+[examples/autenticacion.php](examples/autenticacion.php).
+
+### Operaciones asíncronas
+
+Publicar, actualizar y despublicar inmuebles, y crear y actualizar agentes,
+devuelven un `TransactionReceipt` con el `transactionId`; el resultado
+definitivo llega al `responseUrl` del payload. Ver
+[docs/task-polling.md](docs/task-polling.md) y
+[docs/webhooks.md](docs/webhooks.md).
+
+### Validación local
+
+Los campos obligatorios se comprueban **antes** de gastar un request y fallan
+con `InvalidArgumentException` citando lo que falta:
 
 ```php
-use Metrocuadrado\Sdk\Schema\PayloadValidator;
-
-$validator = new PayloadValidator($client->schemaCatalog());
-
-// Básico: presencia de requeridos de primer nivel.
-$validator->validate($items, 'NombreDelSchema');
-
-// Estricto: además tipos, enums y requeridos de objetos anidados.
-$validator->validate($items, 'NombreDelSchema', strict: true);
+$client->realEstate()->publish(['price' => 1]);
+// InvalidArgumentException: Real estate publication: missing required field(s):
+// realEstateType, realEstateOffer, city, images, neighborhood, reference1,
+// responseUrl, amenities.
 ```
 
-Todo fallo local lanza `InvalidArgumentException` citando el campo y el índice
-del item.
+`PayloadValidator` añade validación dirigida por OpenAPI (tipos, enums,
+requeridos anidados) en cuanto se disponga del snapshot oficial en
+`resources/openapi/`.
 
 ### Testeabilidad
 
-El cliente acepta un `HttpClientInterface` y un `SchemaCatalog` inyectables, así
-que se instancia con dobles sin tocar nada privado ni la red:
+El cliente acepta un `HttpClientInterface`, un `SchemaCatalog` y un
+`TokenProviderInterface` inyectables, así que se instancia con dobles sin tocar
+nada privado ni la red:
 
 ```php
-$client = new MetrocuadradoClient($config, $fakeHttpClient, $schemaCatalog);
+$client = new MetrocuadradoClient($config, $fakeHttpClient, $schemaCatalog, $fakeTokenProvider);
 ```
 
 ## Manejo de errores
@@ -111,13 +145,31 @@ La suite no realiza ninguna llamada de red.
 
 ## Documentación
 
-- [docs/api-reference.md](docs/api-reference.md) — estado del descubrimiento y datos faltantes
+- [docs/referencia-metodos.md](docs/referencia-metodos.md) — **referencia detallada de cada método, con ejemplos**
+- [docs/autenticacion.md](docs/autenticacion.md) — token, hosts, headers y renovación
+- [docs/api-reference.md](docs/api-reference.md) — endpoints ↔ métodos y discrepancias de la doc oficial
+- [docs/listing-parameters.md](docs/listing-parameters.md) — campos y amenities de publicación
+- [docs/task-polling.md](docs/task-polling.md) — transacciones asíncronas
+- [docs/webhooks.md](docs/webhooks.md) — el callback `responseUrl`
 - [docs/error-handling.md](docs/error-handling.md) — jerarquía de excepciones y diagnóstico
-- [docs/listing-parameters.md](docs/listing-parameters.md) — pendiente
-- [docs/task-polling.md](docs/task-polling.md) — pendiente
-- [docs/webhooks.md](docs/webhooks.md) — pendiente
-- [docs/solicitud-acceso.md](docs/solicitud-acceso.md) — borrador para pedir acceso a Metrocuadrado
+- [docs/solicitud-acceso.md](docs/solicitud-acceso.md) — borrador para pedir credenciales
+- [docs/publicacion-packagist.md](docs/publicacion-packagist.md) — versionado y publicación del paquete
+
+## Soporte
+
+- Documentación y guías de integración: <https://homlity.com/desarrolladores/>
+- Homlity: <https://homlity.com>
+- Incidencias y propuestas: [issues del repositorio](https://github.com/homlity/sdk-metrocuadrado/issues)
+
+Homlity no es Metrocuadrado: este SDK es un cliente independiente de su API
+pública. Las credenciales de integrador las entrega Metrocuadrado (ver
+[docs/solicitud-acceso.md](docs/solicitud-acceso.md)).
 
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE).
+
+<p align="center">
+  Hecho por <a href="https://homlity.com">Homlity</a> ·
+  <a href="https://homlity.com/desarrolladores/">homlity.com/desarrolladores</a>
+</p>
