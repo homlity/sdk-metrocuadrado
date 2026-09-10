@@ -38,14 +38,11 @@ final class Config
     /**
      * Prefijo de los catálogos.
      *
-     * La documentación oficial se contradice: la tabla «Ambientes
-     * Disponibles» de regiones, ciudades y características lista
-     * `/rest-api/rest-catalogue/...`, mientras que los ejemplos `curl` y las
-     * tablas de zonas, sectores y tipos omiten el `/rest-api`. Se toma como
-     * defecto el prefijo largo, coherente con el resto de la API, y se deja
-     * sobreescribible por constructor.
+     * Los catálogos se sirven directamente bajo /rest-catalogue. Agregar
+     * /rest-api provoca HTTP 404 en el catálogo del entorno de desarrollo.
+     * El prefijo sigue siendo configurable para instalaciones personalizadas.
      */
-    public const CATALOGUE_PREFIX = '/rest-api/rest-catalogue';
+    public const CATALOGUE_PREFIX = '/rest-catalogue';
 
     /** Header de la API key, exigido por todos los endpoints. */
     public const API_KEY_HEADER = 'x-api-key';

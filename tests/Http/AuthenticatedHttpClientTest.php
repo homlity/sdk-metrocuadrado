@@ -18,7 +18,7 @@ final class AuthenticatedHttpClientTest extends TestCase
         $http = (new FakeHttpClient())->pushJson(200, ['data' => []]);
         $client = new AuthenticatedHttpClient($http, new FakeTokenProvider(['jwt-1']));
 
-        $client->request('GET', '/rest-api/rest-catalogue/regions/');
+        $client->request('GET', '/rest-catalogue/regions/');
 
         self::assertSame(['token' => 'jwt-1'], $http->calls()[0]['options']['headers']);
         self::assertSame('token', Config::TOKEN_HEADER);

@@ -19,17 +19,17 @@ protegidas. Ver [docs/autenticacion.md](autenticacion.md).
 | Método HTTP | Path | JWT | Método del SDK |
 | --- | --- | :---: | --- |
 | POST | `/v1/api/core/oauth2/tokens` | — | `auth()->token()` · `token()` |
-| GET | `/rest-api/rest-catalogue/regions/` | — | `catalogue()->regions()` |
-| GET | `/rest-api/rest-catalogue/cities/?regionId=` | — | `catalogue()->cities($regionId)` |
-| GET | `/rest-api/rest-catalogue/zones/?cityId=` | — | `catalogue()->zones($cityId)` |
-| GET | `/rest-api/rest-catalogue/sectors/?zoneId=` | — | `catalogue()->sectors($zoneId)` |
-| GET | `/rest-api/rest-catalogue/neighborhoods/?cityId=` | — | `catalogue()->neighborhoodsByCity($cityId)` |
-| GET | `/rest-api/rest-catalogue/neighborhoods/?sectorId=` | — | `catalogue()->neighborhoodsBySector($sectorId)` |
-| GET | `/rest-api/rest-catalogue/neighborhoods/{id}` | — | `catalogue()->neighborhood($id)` |
-| GET | `/rest-api/rest-catalogue/neighborhoods/search?q=&cityId=` | — | `catalogue()->searchNeighborhoods($q, $cityId)` |
-| GET | `/rest-api/rest-catalogue/businesstypes/` | — | `catalogue()->businessTypes()` |
-| GET | `/rest-api/rest-catalogue/realestatetypes/` | — | `catalogue()->realEstateTypes()` |
-| GET | `/rest-api/rest-catalogue/amenities/?realEstateType=` | — | `catalogue()->amenities($typeId)` |
+| GET | `/rest-catalogue/regions/` | — | `catalogue()->regions()` |
+| GET | `/rest-catalogue/cities/?regionId=` | — | `catalogue()->cities($regionId)` |
+| GET | `/rest-catalogue/zones/?cityId=` | — | `catalogue()->zones($cityId)` |
+| GET | `/rest-catalogue/sectors/?zoneId=` | — | `catalogue()->sectors($zoneId)` |
+| GET | `/rest-catalogue/neighborhoods/?cityId=` | — | `catalogue()->neighborhoodsByCity($cityId)` |
+| GET | `/rest-catalogue/neighborhoods/?sectorId=` | — | `catalogue()->neighborhoodsBySector($sectorId)` |
+| GET | `/rest-catalogue/neighborhoods/{id}` | — | `catalogue()->neighborhood($id)` |
+| GET | `/rest-catalogue/neighborhoods/search?q=&cityId=` | — | `catalogue()->searchNeighborhoods($q, $cityId)` |
+| GET | `/rest-catalogue/businesstypes/` | — | `catalogue()->businessTypes()` |
+| GET | `/rest-catalogue/realestatetypes/` | — | `catalogue()->realEstateTypes()` |
+| GET | `/rest-catalogue/amenities/?realEstateType=` | — | `catalogue()->amenities($typeId)` |
 | GET | `/rest-api/agents/` | ✅ | `agents()->all()` |
 | POST | `/rest-api/agents/` | ✅ | `agents()->create($agent)` |
 | PUT | `/rest-api/agents/{agentId}` | ✅ | `agents()->update($agentId, $agent)` |
@@ -102,11 +102,12 @@ interactivo. Consúltalos con `catalogue()->amenities($realEstateTypeId)`.
 
 Se dejan anotadas porque condicionan decisiones del SDK:
 
-1. **Prefijo de los catálogos.** La tabla «Ambientes Disponibles» de regiones,
-   ciudades y características usa `/rest-api/rest-catalogue/…`; los ejemplos
-   `curl` y las tablas de zonas, sectores y tipos omiten el `/rest-api`. El SDK
-   usa el prefijo largo por defecto y lo deja sobreescribible:
-   `new Config($apiKey, cataloguePrefix: '/rest-catalogue')`.
+1. **Prefijo de los catálogos.** Desde v1.0.2 se utiliza `/rest-catalogue/`,
+   verificado con respuestas JSON reales de tipos, negocios, regiones, ciudades
+   y barrios en desarrollo. El prefijo anterior `/rest-api/rest-catalogue/`
+   devuelve HTTP 404. El prefijo sigue siendo configurable por constructor.
+   Una respuesta HTML o sin catálogo JSON ahora genera `ApiException`, en vez
+   de convertirse silenciosamente en una lista vacía.
 2. **Buscar transacción.** El ejemplo `curl` llama a `/rest-api/transactions/`
    sin id, pero el título y las instrucciones dicen consultar «por su ID». El
    SDK envía `GET /rest-api/transactions/{transactionId}`.

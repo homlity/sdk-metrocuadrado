@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Metrocuadrado\Sdk\Api;
 
 use Metrocuadrado\Sdk\Config;
+use Metrocuadrado\Sdk\Exception\ApiException;
 use Metrocuadrado\Sdk\Http\HttpClientInterface;
 
 /**
@@ -162,10 +163,20 @@ final class CatalogueApi extends BaseApi
      */
     private function get(string $path, array $query = []): mixed
     {
-        return $this->send('GET', $this->prefix . $path, [
+        $payload = $this->send('GET', $this->prefix . $path, [
             'query' => $query,
             // Los catálogos sólo exigen API key: no se gasta un token en ellos.
             'authenticated' => false,
         ]);
+
+        // Sólo la consulta de un barrio individual admite un cuerpo vacío.
+        if ($payload === '' && \preg_match('~^/neighborhoods/\d+$~', $path)) {
+            return $payload;
+        }
+        if (!\is_array($this->unwrapData($payload))) {
+            throw new ApiException('Invalid catalogue response [GET ' . $this->prefix . $path . ']: expected JSON catalogue.');
+        }
+
+        return $payload;
     }
 }

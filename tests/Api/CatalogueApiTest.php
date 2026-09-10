@@ -25,7 +25,7 @@ final class CatalogueApiTest extends TestCase
 
         self::assertSame([['id' => 1, 'name' => 'Amazonas']], $regions);
         self::assertSame('GET', $http->calls()[0]['method']);
-        self::assertSame('/rest-api/rest-catalogue/regions/', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/regions/', $http->calls()[0]['path']);
         self::assertFalse($http->calls()[0]['options']['authenticated']);
     }
 
@@ -35,7 +35,7 @@ final class CatalogueApiTest extends TestCase
 
         $this->api($http)->cities(1);
 
-        self::assertSame('/rest-api/rest-catalogue/cities/', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/cities/', $http->calls()[0]['path']);
         self::assertSame(['regionId' => 1], $http->calls()[0]['options']['query']);
     }
 
@@ -49,9 +49,9 @@ final class CatalogueApiTest extends TestCase
         $api->zones(7);
         $api->sectors(9);
 
-        self::assertSame('/rest-api/rest-catalogue/zones/', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/zones/', $http->calls()[0]['path']);
         self::assertSame(['cityId' => 7], $http->calls()[0]['options']['query']);
-        self::assertSame('/rest-api/rest-catalogue/sectors/', $http->calls()[1]['path']);
+        self::assertSame('/rest-catalogue/sectors/', $http->calls()[1]['path']);
         self::assertSame(['zoneId' => 9], $http->calls()[1]['options']['query']);
     }
 
@@ -83,7 +83,7 @@ final class CatalogueApiTest extends TestCase
 
         $neighborhood = $this->api($http)->neighborhood(24744);
 
-        self::assertSame('/rest-api/rest-catalogue/neighborhoods/24744', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/neighborhoods/24744', $http->calls()[0]['path']);
         self::assertSame('El Virrey', $neighborhood['name']);
     }
 
@@ -109,7 +109,7 @@ final class CatalogueApiTest extends TestCase
 
         $results = $this->api($http)->searchNeighborhoods('Laureles', 3);
 
-        self::assertSame('/rest-api/rest-catalogue/neighborhoods/search', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/neighborhoods/search', $http->calls()[0]['path']);
         self::assertSame(['q' => 'Laureles', 'cityId' => 3], $http->calls()[0]['options']['query']);
         self::assertCount(1, $results);
     }
@@ -124,8 +124,8 @@ final class CatalogueApiTest extends TestCase
 
         self::assertSame([['id' => 1, 'name' => 'Venta']], $api->businessTypes());
         self::assertSame([['id' => 1, 'name' => 'Apartamento']], $api->realEstateTypes());
-        self::assertSame('/rest-api/rest-catalogue/businesstypes/', $http->calls()[0]['path']);
-        self::assertSame('/rest-api/rest-catalogue/realestatetypes/', $http->calls()[1]['path']);
+        self::assertSame('/rest-catalogue/businesstypes/', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/realestatetypes/', $http->calls()[1]['path']);
     }
 
     public function testAmenitiesSendsTheRealEstateTypeParameter(): void
@@ -134,19 +134,19 @@ final class CatalogueApiTest extends TestCase
 
         $this->api($http)->amenities(1);
 
-        self::assertSame('/rest-api/rest-catalogue/amenities/', $http->calls()[0]['path']);
+        self::assertSame('/rest-catalogue/amenities/', $http->calls()[0]['path']);
         self::assertSame(['realEstateType' => 1], $http->calls()[0]['options']['query']);
     }
 
     public function testThePrefixCanBeOverridden(): void
     {
         $http = (new FakeHttpClient())->pushJson(200, ['data' => []]);
-        $api = new CatalogueApi($http, '/rest-catalogue');
+        $api = new CatalogueApi($http, '/custom/catalogue');
 
         $api->regions();
 
-        self::assertSame('/rest-catalogue', $api->prefix());
-        self::assertSame('/rest-catalogue/regions/', $http->calls()[0]['path']);
+        self::assertSame('/custom/catalogue', $api->prefix());
+        self::assertSame('/custom/catalogue/regions/', $http->calls()[0]['path']);
     }
 
     public function testTheConfigPrefixWins(): void
@@ -158,4 +158,26 @@ final class CatalogueApiTest extends TestCase
 
         self::assertSame('/rest-catalogue/regions/', $http->calls()[0]['path']);
     }
+    public function testHtmlResponsesAreNotSilentlyReturnedAsEmptyCatalogues(): void
+    {
+        $http = (new FakeHttpClient())->push(new ApiResponse(200, ['content-type' => 'text/html'], '<html>Public website</html>'));
+        $this->expectException(\Metrocuadrado\Sdk\Exception\ApiException::class);
+        $this->expectExceptionMessage('Invalid catalogue response [GET /rest-catalogue/realestatetypes/]');
+        $this->api($http)->realEstateTypes();
+    }
+
+    public function testTextLabelsFromBusinessTypesArePreserved(): void
+    {
+        $items = [['id' => 1, 'text' => 'Venta'], ['id' => 2, 'text' => 'Arriendo']];
+        $http = (new FakeHttpClient())->pushJson(200, ['data' => $items]);
+        self::assertSame($items, $this->api($http)->businessTypes());
+    }
+
+    public function testNullCatalogueDataIsRejected(): void
+    {
+        $http = (new FakeHttpClient())->pushJson(200, ['data' => null]);
+        $this->expectException(\Metrocuadrado\Sdk\Exception\ApiException::class);
+        $this->api($http)->regions();
+    }
+
 }
