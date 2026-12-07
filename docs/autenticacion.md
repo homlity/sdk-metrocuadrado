@@ -106,8 +106,9 @@ eso sí, no sabe renovarlo y `refresh()` lanza `AuthException`.
 | Situación | Excepción |
 | --- | --- |
 | `406` credenciales inválidas | `AuthException` (el mensaje cita el `username`, nunca la contraseña) |
+| `200` con `data.message` y sin `id_token` (credenciales o membresía rechazadas) | `CredentialsRejectedException` (subclase de `AuthException`): `reason()`, `incorrectPassword()`, `hasActiveMembership()`, `accountLocked()` |
 | `401` en un endpoint protegido | `AuthException`, tras haber reintentado con token nuevo |
-| Respuesta `200` sin `id_token` | `AuthException` |
+| Cualquier otra respuesta `200` sin `id_token` | `AuthException` |
 | Credenciales incompletas | `InvalidArgumentException`, antes de gastar un request |
 | Fallo de red | `TransportException` |
 

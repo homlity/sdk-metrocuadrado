@@ -9,6 +9,7 @@ use Metrocuadrado\Sdk\Auth\Credentials;
 use Metrocuadrado\Sdk\Config;
 use Metrocuadrado\Sdk\Exception\ApiException;
 use Metrocuadrado\Sdk\Exception\AuthException;
+use Metrocuadrado\Sdk\Exception\CredentialsRejectedException;
 use Metrocuadrado\Sdk\Http\HttpClientInterface;
 
 /**
@@ -17,8 +18,9 @@ use Metrocuadrado\Sdk\Http\HttpClientInterface;
  * `POST {authBaseUrl}/v1/api/core/oauth2/tokens`
  *
  * Es el único endpoint que no exige JWT: le basta la API key. Responde 200 con
- * `{"data": {"id_token", "token_type", "expires_in"}}` y 406 cuando las
- * credenciales son inválidas.
+ * `{"data": {"id_token", "token_type", "expires_in"}}`. Las credenciales
+ * inválidas llegan como 406 o, desde finales de 2026, como 200 con
+ * `data.message` y sin `id_token` (`CredentialsRejectedException`).
  */
 final class AuthApi extends BaseApi
 {
@@ -72,6 +74,16 @@ final class AuthApi extends BaseApi
 
         if (!\is_array($payload)) {
             throw new AuthException('Token endpoint returned a non-JSON body.');
+        }
+
+        $data = $payload['data'] ?? null;
+        if (\is_array($data) && !isset($data['id_token']) && (
+            \is_string($data['message'] ?? null)
+            || \array_key_exists('incorrectPassword', $data)
+            || \array_key_exists('hasActiveMembership', $data)
+            || \array_key_exists('accountLocked', $data)
+        )) {
+            throw CredentialsRejectedException::fromTokenData($credentials->username(), $data);
         }
 
         try {

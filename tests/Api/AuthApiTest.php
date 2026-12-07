@@ -67,6 +67,36 @@ final class AuthApiTest extends TestCase
         self::assertSame('https://mock.test/tokens', $api->tokenUrl());
     }
 
+    public function testMapsA200RejectionToCredentialsRejectedException(): void
+    {
+        $http = (new FakeHttpClient())->pushJson(200, [
+            'responseCode' => 1000,
+            'message' => 'Operation performed successfully',
+            'data' => [
+                'message' => 'Incorrect username or password provided. No active membership found.',
+                'username' => 'agencia@example.test',
+                'identification' => '900123456',
+                'accountLocked' => false,
+                'incorrectPassword' => true,
+                'hasActiveMembership' => false,
+            ],
+        ]);
+        $api = new AuthApi($http, Config::production('api-key'));
+
+        try {
+            $api->token($this->credentials());
+            self::fail('Expected a CredentialsRejectedException.');
+        } catch (\Metrocuadrado\Sdk\Exception\CredentialsRejectedException $exception) {
+            self::assertInstanceOf(AuthException::class, $exception);
+            self::assertSame('Incorrect username or password provided. No active membership found.', $exception->reason());
+            self::assertTrue($exception->incorrectPassword());
+            self::assertFalse($exception->hasActiveMembership());
+            self::assertFalse($exception->accountLocked());
+            self::assertStringContainsString('agencia@example.test', $exception->getMessage());
+            self::assertStringNotContainsString('s3cret', $exception->getMessage());
+        }
+    }
+
     public function testMapsStatus406ToAnAuthException(): void
     {
         $http = (new FakeHttpClient())->push(new ApiResponse(406, [], '{"message":"invalid"}'));
